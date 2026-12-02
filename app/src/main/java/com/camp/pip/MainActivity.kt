@@ -131,7 +131,7 @@ class MainActivity : Activity() {
                 .createMediaSource(MediaItem.fromUri(rtspUrl(i + 1, sub)))
             p.addListener(object : androidx.media3.common.Player.Listener {
                 override fun onPlayerError(e: androidx.media3.common.PlaybackException) {
-                    labels[i]?.text = "كاميرا ${i + 1}: خطأ ${e.errorCodeName} | ${e.cause?.message ?: e.message}"
+                    labels[i]?.text = "كاميرا ${i + 1}: ${e.cause?.message ?: e.message}\n" + rtspUrl(i + 1, sub).replace(Regex(":[^:@/]*@"), ":***@")
                     labels[i]?.textSize = 12f
                 }
                 override fun onPlaybackStateChanged(state: Int) {
@@ -188,7 +188,7 @@ class MainActivity : Activity() {
             KeyEvent.KEYCODE_2 -> selected = 1
             KeyEvent.KEYCODE_3 -> selected = 2
             KeyEvent.KEYCODE_4 -> selected = 3
-            KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_BOOKMARK, KeyEvent.KEYCODE_INFO -> { showSettings(); return true }
+            KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_BOOKMARK, KeyEvent.KEYCODE_INFO -> { showSettings(); return true }
             else -> return super.onKeyDown(keyCode, event)
         }
         refreshLayout()
