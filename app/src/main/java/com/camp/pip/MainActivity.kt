@@ -34,6 +34,7 @@ class MainActivity : Activity() {
     private val players = arrayOfNulls<ExoPlayer>(4)
     private val views = arrayOfNulls<PlayerView>(4)
     private val cells = arrayOfNulls<FrameLayout>(4)
+    private val labels = arrayOfNulls<TextView>(4)
     private lateinit var rows: Array<LinearLayout>
 
     private var selected = 0
@@ -83,6 +84,7 @@ class MainActivity : Activity() {
                 addView(label, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START))
             }
             views[i] = pv
+            labels[i] = label
             cells[i] = cell
             rows[i / 2].addView(cell)
         }
@@ -127,6 +129,16 @@ class MainActivity : Activity() {
             val src = RtspMediaSource.Factory()
                 .setForceUseRtpTcp(true)
                 .createMediaSource(MediaItem.fromUri(rtspUrl(i + 1, sub)))
+            p.addListener(object : androidx.media3.common.Player.Listener {
+                override fun onPlayerError(e: androidx.media3.common.PlaybackException) {
+                    labels[i]?.text = "كاميرا ${i + 1}: خطأ ${e.errorCodeName} | ${e.cause?.message ?: e.message}"
+                    labels[i]?.textSize = 12f
+                }
+                override fun onPlaybackStateChanged(state: Int) {
+                    if (state == androidx.media3.common.Player.STATE_READY) labels[i]?.text = "كاميرا ${i + 1} ✔"
+                    if (state == androidx.media3.common.Player.STATE_BUFFERING) labels[i]?.text = "كاميرا ${i + 1}: جاري الاتصال..."
+                }
+            })
             p.setMediaSource(src)
             p.prepare()
             views[i]!!.player = p
