@@ -131,7 +131,7 @@ class MainActivity : Activity() {
                 .createMediaSource(MediaItem.fromUri(rtspUrl(i + 1, sub)))
             p.addListener(object : androidx.media3.common.Player.Listener {
                 override fun onPlayerError(e: androidx.media3.common.PlaybackException) {
-                    labels[i]?.text = "كاميرا ${i + 1}: ${e.cause?.message ?: e.message}\n" + rtspUrl(i + 1, sub).replace(Regex(":[^:@/]*@"), ":***@")
+                    labels[i]?.text = "كاميرا ${i + 1}: ${e.cause?.message ?: e.message}\n" + rtspUrl(i + 1, sub).replace(Regex(":[^:@/]*@"), ":***@") + "\nشكل الباسورد: " + prefs.getString("pass","")!!.map { if (it.isLetter()) 'a' else if (it.isDigit()) '9' else it }.joinToString("") + " (" + prefs.getString("pass","")!!.length + ")"
                     labels[i]?.textSize = 12f
                 }
                 override fun onPlaybackStateChanged(state: Int) {
@@ -183,16 +183,44 @@ class MainActivity : Activity() {
             KeyEvent.KEYCODE_DPAD_RIGHT -> if (!single) selected = if (selected % 2 == 0) selected + 1 else selected
             KeyEvent.KEYCODE_DPAD_UP -> if (!single) selected = if (selected >= 2) selected - 2 else selected
             KeyEvent.KEYCODE_DPAD_DOWN -> if (!single) selected = if (selected < 2) selected + 2 else selected
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { single = !single; startPlayers(); return true }
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { event.startTracking(); return true }
+            KeyEvent.KEYCODE_BACK -> { enterPip(); return true }
+            KeyEvent.KEYCODE_PROG_RED, KeyEvent.KEYCODE_PROG_GREEN -> { enterPip(); return true }
+            KeyEvent.KEYCODE_PROG_YELLOW, KeyEvent.KEYCODE_PROG_BLUE -> { showSettings(); return true }
             KeyEvent.KEYCODE_1 -> selected = 0
             KeyEvent.KEYCODE_2 -> selected = 1
             KeyEvent.KEYCODE_3 -> selected = 2
             KeyEvent.KEYCODE_4 -> selected = 3
-            KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_BOOKMARK, KeyEvent.KEYCODE_INFO -> { showSettings(); return true }
+            KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_BOOKMARK, KeyEvent.KEYCODE_INFO -> { showSettings(); return true }
             else -> return super.onKeyDown(keyCode, event)
         }
         refreshLayout()
         return true
+    }
+
+    override fun onKeyLongPress(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
+            showSettings(); return true
+        }
+        return super.onKeyLongPress(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
+            if (event.isTracking && !event.isCanceled) { single = !single; startPlayers() }
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
+    }
+
+    private fun enterPip() {
+        try {
+            enterPictureInPictureMode(
+                PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()
+            )
+        } catch (_: Exception) {
+            finish() // الشاشة ما تدعم PiP: اطلع من التطبيق
+        }
     }
 
     // ---------- إعدادات ----------
